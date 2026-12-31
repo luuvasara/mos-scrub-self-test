@@ -1,3 +1,5 @@
+<img src="images/scrub-self-test.png" alt="Scrub and Self-Test icon" width="96" align="right">
+
 # Scrub and Self-Test (mos-scrub-self-test) for MOS
 
 Damaged data and failing drives are found while there is still a good copy, only
