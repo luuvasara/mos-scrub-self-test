@@ -7,6 +7,27 @@ if something reads the disks now and then. This plugin does that reading on a
 schedule, one job at a time, and tells you through MOS's own notifications what
 it found.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshot-1-dark.png">
+  <img src="images/screenshot-1.png" alt="Scrub and Self-Test page: each pool with the result of its last scrub, one with errors and what to do about it">
+</picture>
+
+*The last result of every pool and disk in one place, with what to do when something is wrong.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshot-2-dark.png">
+  <img src="images/screenshot-2.png" alt="Disks with their last SMART self-test result and buttons to start a test">
+</picture>
+
+*Short and long self-tests can be started per disk; sleeping disks are left asleep.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshot-3-dark.png">
+  <img src="images/screenshot-3.png" alt="Schedule settings: how often pools are scrubbed and disks tested, and at what time of night">
+</picture>
+
+*Scrubs and tests run at night on the schedule you set, one at a time.*
+
 - **ZFS scrubs** every 1, 2 or 3 months. MOS schedules Btrfs scrubs itself on its
   Pools page; here their results are only read.
 - **Disk self-tests**: short weekly or every 2 weeks, long every 1, 3 or 6 months.
