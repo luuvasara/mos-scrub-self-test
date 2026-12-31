@@ -20,7 +20,10 @@ test('MOS reads the name and title of name.sh, and the package has that name', (
 });
 
 test('every field MOS takes from the text is what the file means', () => {
-  for (const key of ['name', 'displayName', 'version', 'description', 'icon', 'author', 'homepage']) {
+  for (const key of ['name', 'displayName', 'version', 'description', 'author', 'homepage']) {
     assert.equal(asMOS(key), config[key], key);
   }
+  // Empty on purpose: MOS then keeps the hub's picture, and the Plugins page draws icon.png.
+  assert.equal(config.icon, '');
+  assert.equal(asMOS('icon'), undefined);
 });
