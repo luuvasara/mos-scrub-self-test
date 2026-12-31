@@ -11,8 +11,12 @@
       <v-card-text>
         <p class="mb-2">{{ status.now_running || 'Nothing is being read now.' }}</p>
         <p v-if="!status.pools?.length">No ZFS or Btrfs pool found here, so there is nothing to scrub.</p>
-        <div v-for="p in status.pools" :key="p.name" class="item">
-          <v-icon :icon="icon(p.level)" :color="colour(p.level)" size="20" />
+        <ul v-if="status.pools?.length" class="legend" aria-label="What the icons mean">
+          <li v-for="l in legend(status.pools)" :key="l.word"><v-icon :icon="l.icon" :style="{ color: `color-mix(in srgb, rgb(var(--v-theme-${l.color})) 65%, rgb(var(--v-theme-on-surface)))` }" size="18" />{{ l.word }}</li>
+        </ul>
+        <div v-for="p in status.pools" :key="p.name" class="item" :data-row-action="p.can_start && !busy ? '' : null"
+          @click="ask($event, p)">
+          <State :icon="look(p.level).icon" :color="look(p.level).color" :tip="`${look(p.level).word}: ${look(p.level).means}`" />
           <div class="what">
             <div><strong>{{ p.name }}</strong> · {{ p.kind }} · {{ p.scheduled_by }}</div>
             <div>{{ p.result }}</div>
@@ -32,8 +36,12 @@
       </v-card-title>
       <v-card-text>
         <p v-if="!status.disks?.length">No disk found that could test itself.</p>
-        <div v-for="d in status.disks" :key="d.key" class="item">
-          <v-icon :icon="icon(d.level)" :color="colour(d.level)" size="20" />
+        <ul v-if="status.disks?.length" class="legend" aria-label="What the icons mean">
+          <li v-for="l in legend(status.disks)" :key="l.word"><v-icon :icon="l.icon" :style="{ color: `color-mix(in srgb, rgb(var(--v-theme-${l.color})) 65%, rgb(var(--v-theme-on-surface)))` }" size="18" />{{ l.word }}</li>
+        </ul>
+        <div v-for="d in status.disks" :key="d.key" class="item" :data-row-action="d.can_test && !busy ? '' : null"
+          @click="ask($event, d)">
+          <State :icon="look(d.level).icon" :color="look(d.level).color" :tip="`${look(d.level).word}: ${look(d.level).means}`" />
           <div class="what">
             <div><strong>{{ d.model }} {{ d.serial }}</strong> · currently /dev/{{ d.dev }}</div>
             <div>{{ d.result }}</div>
@@ -46,6 +54,18 @@
         </div>
       </v-card-text>
     </v-card>
+
+    <v-dialog :model-value="Boolean(asking)" max-width="420" aria-label="Start now" @update:model-value="asking = null">
+      <v-card v-if="asking">
+        <v-card-title class="text-wrap">{{ asking.title }}</v-card-title>
+        <v-card-text>{{ asking.hint }}</v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="asking = null">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" @click="start">{{ asking.button }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <template v-if="settings">
       <v-card class="mb-4">
@@ -82,6 +102,8 @@ import { computed, onMounted, ref } from 'vue';
 import { getSettings, program, saveSettings } from './api.js';
 import Field from './Field.vue';
 import Help from './Help.vue';
+import { ownPress } from './rows.js';
+import State from './State.vue';
 import { load, save as store } from './form.js';
 import { shortNote } from './notes.js';
 
@@ -95,8 +117,28 @@ const busy = ref(false);
 const error = ref('');
 const message = ref('');
 const edited = computed(() => JSON.stringify(settings.value) !== saved.value);
-const icon = (level) => ({ error: 'mdi-close-circle', warning: 'mdi-alert', ok: 'mdi-check-circle' }[level] || 'mdi-information-outline');
-const colour = (level) => ({ error: 'error', warning: 'warning', ok: 'success' }[level] || 'info');
+const LOOKS = {
+  error: { word: 'Problem', icon: 'mdi-close-circle', color: 'error', means: 'the last result reports a fault. The row says what to do.' },
+  warning: { word: 'Needs a look', icon: 'mdi-alert', color: 'warning', means: 'the last result is not a clean pass. The row says why.' },
+  ok: { word: 'Fine', icon: 'mdi-check-circle', color: 'success', means: 'the last scrub or self-test passed.' },
+  info: { word: 'Note', icon: 'mdi-information-outline', color: 'info', means: 'no pass or fail to report, ex. never run, running now, or the disk cannot be asked.' },
+};
+const look = (level) => LOOKS[level] || LOOKS.info;
+// Only the states that are in the list, the worst first.
+const legend = (rows) => Object.values(LOOKS).filter((l) => rows.some((r) => look(r.level) === l));
+const asking = ref(null);
+// A press on a row asks first: a scrub or a test is a long job to start by a stray press.
+const ask = (event, row) => {
+  if (ownPress(event) || !event.currentTarget.hasAttribute('data-row-action')) return;
+  asking.value = row.name
+    ? { what: 'scrub', which: row.name, title: `Scrub ${row.name} now?`, hint: row.hint, button: 'Scrub now' }
+    : { what: 'test-short', which: row.key, title: `Short self-test of ${row.model} ${row.serial} now?`, hint: row.hint, button: 'Short test now' };
+};
+const start = () => {
+  const { what, which } = asking.value;
+  asking.value = null;
+  return act(what, which);
+};
 
 const attempt = async (fn) => {
   error.value = '';
@@ -133,9 +175,16 @@ onMounted(() => attempt(async () => {
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 8px 12px;
-  padding: 8px 0;
+  padding: 8px 4px;
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 0; margin: 0 0 8px; font-size: 0.8125rem; }
+.legend li { display: inline-flex; align-items: center; gap: 4px; }
+/* Every second row has a shade of its own, which hover stands out from. */
+.item:where(:nth-child(even of .item)) { background: rgba(var(--v-theme-on-surface), 0.04); }
+.item[data-row-action]:hover, .item[data-row-action]:focus-within { background: rgba(var(--v-theme-on-surface), 0.09); }
+.item[data-row-action] { cursor: pointer; }
+.item[data-row-action]:has(:focus-visible) { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; }
 .act { display: flex; align-items: center; gap: 4px; }
 .what { flex: 1 1 14rem; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
 </style>
