@@ -32,5 +32,9 @@ export async function program(...args) {
   throw new Error(String(out || 'The program gave no answer.').slice(0, 500));
 }
 
-export const getSettings = () => call(`/settings/${name}`);
+// A plugin whose settings were never saved has no file: the page then shows the defaults.
+export const getSettings = () => call(`/settings/${name}`).catch((e) => {
+  if (/^Settings not found/.test(e.message)) return {};
+  throw e;
+});
 export const saveSettings = (settings) => call(`/settings/${name}`, settings);

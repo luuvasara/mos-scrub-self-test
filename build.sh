@@ -23,7 +23,7 @@ on() { # a command, here or on the build host
 	if [ -n "${BUILD_HOST:-}" ]; then ssh "$BUILD_HOST" "${BUILD_WRAP:-} $1"; else sh -c "${BUILD_WRAP:-} $1"; fi
 }
 
-tar -c name.sh page/package.json page/package-lock.json page/plugin.config.js page/vite.config.js page/index.html page/src --transform='s,^images/scrub-self-test\.png$,page/public/icon.png,' images/scrub-self-test.png |
+tar -c name.sh plugins/scrub-self-test.json page/package.json page/package-lock.json page/plugin.config.js page/vite.config.js page/index.html page/src --transform='s,^images/scrub-self-test\.png$,page/public/icon.png,' images/scrub-self-test.png |
 	on "docker run --rm -i $limits $node sh -euc 'mkdir /w; cd /w; tar x; cd page; npm ci --no-audit --no-fund >&2; npm run build >&2; tar c dist'" >"$tmp/page.tar"
 
 for arch in amd64 arm64; do

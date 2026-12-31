@@ -16,11 +16,14 @@ test('MOS reads the name and title of name.sh, and the package has that name', (
   assert.equal(asMOS('displayName'), value('TITLE'));
   assert.equal(JSON.parse(read(`../../plugins/${value('NAME')}.json`)).name, value('TITLE'));
   assert.match(read('../../build.sh'), /"Package: mos-\\\$N\\"/);
-  assert.equal(asMOS('homepage'), `https://github.com/luuvasara/mos-${value('NAME')}`);
+  const listing = JSON.parse(read(`../../plugins/${value('NAME')}.json`));
+  assert.equal(listing.homepage, `https://github.com/luuvasara/mos-${value('NAME')}`);
+  // written once, in the listing: the build adds them to the manifest
+  for (const key of ['homepage', 'support', 'donate', 'author']) assert.equal(asMOS(key), undefined, key);
 });
 
 test('every field MOS takes from the text is what the file means', () => {
-  for (const key of ['name', 'displayName', 'version', 'description', 'author', 'homepage']) {
+  for (const key of ['name', 'displayName', 'version', 'description']) {
     assert.equal(asMOS(key), config[key], key);
   }
   // Empty on purpose: MOS then keeps the hub's picture, and the Plugins page draws icon.png.
