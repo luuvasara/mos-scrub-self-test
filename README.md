@@ -12,14 +12,14 @@ it found.
   <img src="images/screenshot-1.png" alt="Scrub and Self-Test page: each pool with the result of its last scrub, one with errors and what to do about it">
 </picture>
 
-*The last result of every pool and disk in one place, with what to do when something is wrong.*
+*The last result of every pool in one place, with what to do when something is wrong.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshot-2-dark.png">
   <img src="images/screenshot-2.png" alt="Disks with their last SMART self-test result and buttons to start a test">
 </picture>
 
-*Short and long self-tests can be started per disk; sleeping disks are left asleep.*
+*A short self-test can be started per disk; sleeping disks are left asleep.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshot-3-dark.png">
