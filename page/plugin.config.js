@@ -5,7 +5,7 @@ export default {
   name: 'scrub-self-test',
   displayName: 'Scrub and Self-Test',
   description: 'Scheduled ZFS scrubs and disk self-tests, and what they found',
-  version: '2027.101.1',
+  version: '2027.102.1',
   // Empty: the Plugins page then draws the package's icon.png, the picture the hub shows.
   icon: '',
   // homepage, support, donate and author are written once, in ../plugins/scrub-self-test.json; the build

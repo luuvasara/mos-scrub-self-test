@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2027.102.1
 
 - A finding stays in the results file when its pool or disk is gone, and says that it is not there now.
 - Data errors ZFS names are still shown as an error after a resilver, a stopped or a paused scrub.
