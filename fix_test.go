@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -67,6 +68,9 @@ func TestDataErrorsStayAfterAResilver(t *testing.T) {
 		if level, result, _ := scrubWords(p); level != levelError || !strings.Contains(result, "could not") {
 			t.Errorf("%q: %s %s", scan, level, result)
 		}
+		if _, result, _ := scrubWords(p); strings.Contains(result, "left") {
+			t.Errorf("%q: a count the scrub did not give: %s", scan, result)
+		}
 		s := &State{}
 		s.init()
 		list := s.problems(look{pools: []Pool{p}})
@@ -77,5 +81,25 @@ func TestDataErrorsStayAfterAResilver(t *testing.T) {
 	p := parseZpool(zpoolText("scrub in progress since Sun Jan  5 01:00:00 2025", errs))
 	if level, _, _ := scrubWords(Pool{Name: "tank", Kind: "ZFS", Scan: p}); level != levelInfo {
 		t.Errorf("running: %s", level)
+	}
+}
+
+func TestAPoolThatIsBackLosesTheAbsenceNoteThoughAnotherIsUnread(t *testing.T) {
+	s := newServer(t)
+	s.pools["tank"] = "scrub repaired 0B in 00:10:00 with 2 errors on Tue Jan  5 01:00:00 2027"
+	s.save(allOff)
+	s.tick()
+	delete(s.pools, "tank")
+	s.tick()
+	if got := results(t); !strings.Contains(got, "not there now") {
+		t.Fatal(got)
+	}
+	st := s.state()
+	back := look{pools: []Pool{{Name: "tank", Kind: "ZFS", Scan: Scan{State: running}}}, poolsErr: errors.New("fast: not read")}
+	if err := st.writeResults(nil, back); err != nil {
+		t.Fatal(err)
+	}
+	if got := results(t); !strings.Contains(got, "pool:ZFS:tank") || strings.Contains(got, "not there now") {
+		t.Errorf("back: %s", got)
 	}
 }

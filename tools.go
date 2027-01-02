@@ -90,12 +90,12 @@ func parseZpool(text string) Scan {
 	}
 	// Data errors the pool still holds are trouble whatever the scan line says.
 	if m := zfsBad.FindStringSubmatch(text); m != nil && m[1] != "No known data errors" && s.State != running {
-		if s.State == passed || s.State == damaged {
-			s.State, s.Errors = damaged, max(s.Errors, 1)
-		} else {
-			// The state stays: it also tells whether a scrub or resilver runs.
-			s.DataErrors = true
+		if s.State == passed {
+			s.State = damaged
 		}
+		// Else the state stays: it also tells whether a scrub or resilver runs. The scrub's own count is
+		// shown when it has one; none is made up for it.
+		s.DataErrors = s.Errors == 0
 	}
 	return s
 }

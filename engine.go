@@ -653,7 +653,7 @@ func (s *State) writeResults(problems []Problem, l look) error {
 			slices.ContainsFunc(problems, func(q Problem) bool { return q.Key == p.Key }) {
 			continue
 		}
-		if !unread {
+		if there || !unread { // a pool can be listed although another one could not be read
 			p.Happened = strings.TrimSuffix(p.Happened, gone)
 			if !there {
 				p.Happened += gone
