@@ -2,10 +2,12 @@
 
 # Scrub and Self-Test (mos-scrub-self-test) for MOS
 
-Damaged data and failing drives are found while there is still a good copy, only
-if something reads the disks now and then. This plugin does that reading on a
-schedule, one job at a time, and tells you through MOS's own notifications what
-it found.
+Scheduled ZFS scrubs and disk self-tests, one job at a time. The plugin tells you
+through MOS's own notifications what it found.
+
+## Why this plugin
+
+Damaged data and failing drives are found while there is still a good copy only if something reads the disks now and then. In a file nobody opens, damage may stay unseen for years, until the good copy is gone too. MOS 0.6.4 schedules Btrfs scrubs, but has no schedule for ZFS scrubs or for disk self-tests.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshot-1-dark.png">
