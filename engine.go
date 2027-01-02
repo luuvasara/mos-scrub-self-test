@@ -622,31 +622,46 @@ func (s *State) finish(l look) error {
 	return errors.Join(append(errs, s.writeResults(problems, l), s.write())...)
 }
 
-// writeResults writes the open problems. What could not be read this time stays
-// as it was: leaving it out would say that it is mended.
+// gone is added to a finding whose pool or disk is not listed any more.
+const gone = " It is not there now, so it cannot be checked. If you took it out on purpose, ignore this finding in Server Checkup."
+
+// writeResults writes the open problems. What was told and has not had a good
+// result since stays, also when it cannot be read or is not there: leaving it
+// out would say that it is mended.
 func (s *State) writeResults(problems []Problem, l look) error {
 	path := filepath.Join(pluginDir, "results.json")
-	if l.poolsErr != nil || l.diskErr != nil {
-		var old struct{ Problems []Problem }
-		b, err := os.ReadFile(path)
-		if err == nil {
-			err = json.Unmarshal(b, &old)
+	var old struct{ Problems []Problem }
+	b, err := os.ReadFile(path)
+	if err == nil {
+		err = json.Unmarshal(b, &old)
+	}
+	// A damaged file is written anew, unless something could not be read now:
+	// then what it held would be lost.
+	if err != nil && !errors.Is(err, fs.ErrNotExist) && (l.poolsErr != nil || l.diskErr != nil) {
+		return fmt.Errorf("%s was left as it is, as it cannot be read: %w", path, err)
+	}
+	rows := map[string]string{} // id: level
+	for _, r := range append(s.poolRows(l), s.diskRows(l)...) {
+		rows[r.id] = r.Level
+	}
+	for _, p := range old.Problems {
+		pool, disk := strings.HasPrefix(p.Key, "pool:"), strings.HasPrefix(p.Key, "disk:")
+		level, there := rows[p.Key]
+		unread := l.poolsErr != nil && pool || l.diskErr != nil && disk
+		_, told := s.Told[p.Key]
+		if !(pool || disk) || !(unread || told) || level == levelOK ||
+			slices.ContainsFunc(problems, func(q Problem) bool { return q.Key == p.Key }) {
+			continue
 		}
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("%s was left as it is, as it cannot be read: %w", path, err)
-		}
-		fine := map[string]bool{}
-		for _, r := range append(s.poolRows(l), s.diskRows(l)...) {
-			fine[r.id] = r.Level == levelOK
-		}
-		for _, p := range old.Problems {
-			unread := l.poolsErr != nil && strings.HasPrefix(p.Key, "pool:") || l.diskErr != nil && strings.HasPrefix(p.Key, "disk:")
-			if unread && !fine[p.Key] && !slices.ContainsFunc(problems, func(q Problem) bool { return q.Key == p.Key }) {
-				problems = append(problems, p)
+		if !unread {
+			p.Happened = strings.TrimSuffix(p.Happened, gone)
+			if !there {
+				p.Happened += gone
 			}
 		}
+		problems = append(problems, p)
 	}
-	b, err := json.MarshalIndent(map[string]any{"version": 1, "problems": problems}, "", "  ")
+	b, err = json.MarshalIndent(map[string]any{"version": 1, "problems": problems}, "", "  ")
 	if err != nil {
 		return err
 	}

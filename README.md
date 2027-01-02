@@ -62,7 +62,9 @@ longer is left to run.
 ## Notifications and the results file
 
 One notification per new problem; the same one is not repeated, and a later good
-result says "well again". What is open is also written to
+result says "well again". A finding stays until such a good result, also when its pool or disk is not there
+any more (it then says so; if you took it out on purpose, ignore the finding in Server Checkup). Data errors that
+`zpool status` names stay an error after a resilver. What is open is also written to
 `/boot/optional/plugins/scrub-self-test/results.json`: a list of problems, each
 with a key, title, level, what happened and what to do.
 

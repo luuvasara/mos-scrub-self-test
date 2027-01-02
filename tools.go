@@ -36,6 +36,7 @@ type Scan struct {
 	Repaired   int64  // errors found and repaired (Btrfs), or 1 if ZFS repaired anything
 	RepairedAs string // the tool's own words, ex. "128K"
 	Left       string // time left, as the tool says it; empty: no estimate
+	DataErrors bool   // ZFS names data errors, and the scan line holds no result that says so
 }
 
 var (
@@ -88,8 +89,13 @@ func parseZpool(text string) Scan {
 		s = Scan{State: other}
 	}
 	// Data errors the pool still holds are trouble whatever the scan line says.
-	if m := zfsBad.FindStringSubmatch(text); m != nil && m[1] != "No known data errors" && s.State == passed {
-		s.State, s.Errors = damaged, max(s.Errors, 1)
+	if m := zfsBad.FindStringSubmatch(text); m != nil && m[1] != "No known data errors" && s.State != running {
+		if s.State == passed || s.State == damaged {
+			s.State, s.Errors = damaged, max(s.Errors, 1)
+		} else {
+			// The state stays: it also tells whether a scrub or resilver runs.
+			s.DataErrors = true
+		}
 	}
 	return s
 }

@@ -42,6 +42,10 @@ func scrubWords(p Pool) (level, result, todo string) {
 	if p.Kind == "Btrfs" {
 		details = "btrfs scrub status " + p.At
 	}
+	if sc.DataErrors {
+		return levelError, "ZFS names data errors in this pool that it could not repair: files are damaged.",
+			"zpool status -v " + p.Name + " names the files; restore them from a backup, then scrub the pool and check the drives and cables."
+	}
 	switch sc.State {
 	case never:
 		return levelInfo, "Never scrubbed.", ""
@@ -217,7 +221,7 @@ func (s *State) problems(l look) []Problem {
 		level, result, todo := scrubWords(p)
 		if (level == levelWarning && p.Scan.State != paused) || level == levelError {
 			head := "Pool " + p.Name + ": damaged data"
-			if p.Scan.State == stopped {
+			if p.Scan.State == stopped && level != levelError {
 				head = "Pool " + p.Name + ": scrub not finished"
 			}
 			add("pool:"+p.Kind+":"+p.Name, head, level, result, todo)

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A finding stays in the results file when its pool or disk is gone, and says that it is not there now.
+- Data errors ZFS names are still shown as an error after a resilver, a stopped or a paused scrub.
+
 ## 2027.101.1
 
 - Your settings stay when the plugin is installed over itself: the package no longer brings a settings file, the defaults are in the program.
